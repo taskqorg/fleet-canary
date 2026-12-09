@@ -1,0 +1,24 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if any file under lines/ contains RED
+        run: |
+          if grep -rlw RED lines/; then
+            echo "Found RED in the files above"
+            exit 1
+          fi
+          echo "No RED under lines/"
