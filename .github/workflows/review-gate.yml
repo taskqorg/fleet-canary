@@ -1,0 +1,19 @@
+# Reports the required check code-review on the merge queue's group commit (adapted from taskqorg/fleet review-gate.yml).
+# On a pull request the reviewer posts the commit status code-review on its head; that status lets it enter the queue.
+# The group commit carries no status, so this job reports the check there. It never runs on a pull request:
+# a skipped code-review check there would satisfy the ruleset without a review.
+name: review-gate
+on:
+  merge_group:
+permissions: {}
+jobs:
+  code-review:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          REF: ${{ github.ref }}
+        run: |
+          case "$REF" in
+            refs/heads/gh-readonly-queue/*) echo "Each pull request in this group entered the queue with the code-review status on its head." ;;
+            *) echo "review-gate reports code-review only on a merge queue branch, not on $REF"; exit 1 ;;
+          esac
