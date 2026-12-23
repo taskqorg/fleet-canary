@@ -1,10 +1,3 @@
-#!/bin/sh
-# Usage: lines-same.sh [DIR]   (default DIR: lines)
-# Prints each group of regular files below DIR with the same content (same
-# SHA-256): one relative path per line, groups separated by one blank line,
-# files without a twin not printed. Names are sorted in byte order, groups by
-# their first name. Names are escaped as in lines-list.sh (\\ and \ooo).
-# Exit: 0 printed something, 1 nothing to print, 2 error (nothing on stdout).
 LC_ALL=C
 export LC_ALL
 
@@ -12,18 +5,35 @@ fail() { echo "lines-same.sh: $1" >&2; exit 2; }
 
 [ "$#" -le 1 ] || fail "usage: lines-same.sh [DIR]"
 dir=${1-lines}
-case $dir in -*) dir=./$dir ;; esac
+case $dir in /*) ;; *) dir=./$dir ;; esac
 [ -d "$dir" ] || fail "not a directory or does not exist"
-cd "$dir" 2>/dev/null || fail "cannot enter directory"
+unset CDPATH
+cd -P "$dir" >/dev/null 2>&1 || fail "cannot enter directory"
 
-raw=$(find . -type f -exec sh -c '
-  for p; do
-    s=$(sha256sum < "$p") || exit 2
-    h=$(printf "%s" "${p#./}" | od -An -v -tx1 | tr -d " \n")
-    printf "%s %s\n" "$h" "${s%% *}"
-  done' sh {} + 2>/dev/null) || fail "cannot read all files"
+# Reads "name NUL record LF" entries as hex bytes; prints "<hex name> <record>".
+# Exits 2 when an entry reports an error or the closing "OK" entry is missing.
+stream() {
+  od -An -v -tx1 | awk '
+  function hv(t) { return (index(D, substr(t, 1, 1)) - 1) * 16 + index(D, substr(t, 2, 1)) - 1 }
+  BEGIN { D = "0123456789abcdef"; st = 0 }
+  { for (i = 1; i <= NF; i++) {
+      t = $i
+      if (st == 0) { if (t == "00") { st = 1; rec = "" } else nm = nm t }
+      else if (t == "0a") {
+        if (nm == "") { if (rec == "OK") ok = 1; else bad = 1 }
+        else if (rec == "E") bad = 1
+        else print nm, rec
+        nm = ""; st = 0
+      } else rec = rec sprintf("%c", hv(t))
+  } }
+  END { if (bad || !ok) exit 2 }'
+}
 
-out=$(printf '%s\n' "$raw" | sort | awk '
+recs=$( ( find . -type f -printf '%P\0' -execdir sh -c '
+    if s=$(sha256sum < "$1"); then printf "%s\n" "${s%% *}"; else echo E; fi' sh {} \; 2>/dev/null && printf '\0OK\n' 
+  ) | stream) || fail "cannot read all files"
+
+out=$(printf '%s\n' "$recs" | sort | awk '
 function dec(h,  i, n, b, o) {
   o = ""; n = length(h) / 2
   for (i = 0; i < n; i++) {
