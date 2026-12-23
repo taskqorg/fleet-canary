@@ -4,6 +4,8 @@
 # sorted by name in byte order. In a name a backslash is written \\ and every
 # byte outside 0x20..0x7e as \ooo (octal), so a name is one line and unique.
 # Exit: 0 printed something, 1 nothing to print, 2 error (nothing on stdout).
+PATH=/usr/bin:/bin
+export PATH
 LC_ALL=C
 export LC_ALL
 
@@ -33,6 +35,7 @@ walk() {
       printf "%s %s\n" "$h" "$n"
     fi
   done
+  return 0
 }
 
 recs=$( walk "" 2>/dev/null ) || fail "cannot read all files"

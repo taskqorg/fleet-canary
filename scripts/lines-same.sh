@@ -5,6 +5,8 @@
 # files without a twin not printed. Names are sorted in byte order, groups by
 # their first name. Names are escaped as in lines-list.sh (\\ and \ooo).
 # Exit: 0 printed something, 1 nothing to print, 2 error (nothing on stdout).
+PATH=/usr/bin:/bin
+export PATH
 LC_ALL=C
 export LC_ALL
 
@@ -33,6 +35,7 @@ walk() {
       printf "%s %s\n" "$h" "${s%% *}"
     fi
   done
+  return 0
 }
 
 recs=$( walk "" 2>/dev/null ) || fail "cannot read all files"

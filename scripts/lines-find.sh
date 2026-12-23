@@ -5,6 +5,8 @@
 # are A-Z a-z 0-9 _ in every locale. An empty WORD, or one with a newline,
 # matches nothing. Names are escaped as in lines-list.sh (\\ and \ooo).
 # Exit: 0 printed something, 1 nothing to print, 2 error (nothing on stdout).
+PATH=/usr/bin:/bin
+export PATH
 LC_ALL=C
 export LC_ALL
 
@@ -45,6 +47,7 @@ walk() {
       fi
     fi
   done
+  return 0
 }
 
 recs=$( walk "" 2>/dev/null ) || fail "cannot read all files"
